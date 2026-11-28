@@ -1604,6 +1604,31 @@
         .hp-wrap, .hero-overhead-badge { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
         /* Perangkat sedang/lemah (atau saat FPS turun): blur latar HUD & soal dimatikan (sangat berat di atas kanvas yang bergerak) */
         #clock-text { pointer-events: auto; }
+        /* Tombol beli cepat */
+        #quick-buy { position: absolute; top: 58px; right: 14px; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; pointer-events: none; z-index: 55; }
+        #quick-buy.hidden { display: none; }
+        #quick-buy .qb-btn {
+            pointer-events: auto; touch-action: manipulation; cursor: pointer;
+            display: inline-flex; align-items: center; gap: 6px; max-width: 230px; white-space: nowrap;
+            border: 1.5px solid #fff0b3; border-radius: 999px; padding: 5px 12px;
+            font-weight: 800; font-size: 0.82rem; color: #1a1204;
+            background: linear-gradient(180deg, #f5d061, #b8860b);
+            box-shadow: 0 0 14px rgba(245, 208, 97, 0.55);
+            animation: qbPulse 1.6s ease-in-out infinite;
+        }
+        #quick-buy .qb-btn:active { transform: scale(0.95); }
+        #quick-buy .qb-name { overflow: hidden; text-overflow: ellipsis; }
+        #quick-buy .qb-cost { background: rgba(0, 0, 0, 0.2); border-radius: 999px; padding: 1px 7px; }
+        #quick-buy .qb-more { font-size: 0.68rem; font-weight: 800; color: #fde68a; text-shadow: 0 1px 3px #000; pointer-events: none; }
+        @keyframes qbPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.045); } }
+        .perf-lite #quick-buy .qb-btn { animation: none; }
+        @media (max-height: 520px) {
+            #quick-buy { top: 40px; right: max(8px, env(safe-area-inset-right)); gap: 4px; }
+            #quick-buy .qb-btn { font-size: 0.64rem; padding: 3px 9px; max-width: 175px; gap: 4px; }
+            #quick-buy .qb-more { font-size: 0.56rem; }
+        }
+
+        #minimap { pointer-events: auto; touch-action: none; cursor: crosshair; }
         /* Kolom ketik: boleh diketuk/difokus di semua browser HP, dan tidak tertutup keyboard layar */
         input, textarea, select, label { touch-action: manipulation; }
         .kb-open .overlay { bottom: auto; height: var(--vvh, 100%); }
@@ -2230,6 +2255,9 @@
             <button class="btn-mini" onclick="toggleFullscreen()" id="fullscreen-btn" title="Layar Penuh">⛶</button>
             <button class="btn-mini" onclick="openGameMenuModal()" id="game-menu-btn" title="Menu Permainan">☰</button>
         </div>
+
+        <!-- Tombol beli cepat: muncul di bawah panel koin saat emas cukup untuk membeli item -->
+        <div id="quick-buy" class="hidden"></div>
 
         <!-- Admin Spectator Control Bar (Muncul saat Admin memantau arena) -->
         <div id="spectator-hud" class="hidden" style="position:absolute; bottom:16px; left:50%; transform:translateX(-50%); pointer-events:auto; z-index:60;">
@@ -5676,12 +5704,16 @@
     }
     let _camFocus = null, _camPrevPos = null, _camLeadX = 0, _camLeadZ = 0;
     function resetFollowCamera(pos) {
+        _minimapPeek = null;
+        _peekPointerId = null;
         _camFocus = new THREE.Vector3().copy(pos);
         _camPrevPos = new THREE.Vector3().copy(pos);
         _camLeadX = 0;
         _camLeadZ = 0;
     }
     // Kamera mengikuti titik fokus yang diredam (sudut pandang tetap, tidak "berayun"), dengan sedikit look-ahead
+    // Titik di peta yang sedang ditekan pemain (kamera mengintip ke sana, kembali ke hero saat dilepas)
+    let _minimapPeek = null, _peekPointerId = null;
     function updateFollowCamera(pos, dt) {
         if (!_camFocus) resetFollowCamera(pos);
         const d = Math.max(dt, 0.0001);
@@ -5689,13 +5721,18 @@
         _camPrevPos.copy(pos);
         const sp = Math.hypot(vx, vz);
         if (sp > 260) { vx *= 260 / sp; vz *= 260 / sp; }
+        const peek = _minimapPeek;
+        if (peek) { vx = 0; vz = 0; }
         const kLead = 1 - Math.exp(-d * 3);
         _camLeadX += (vx * 0.16 - _camLeadX) * kLead;
         _camLeadZ += (vz * 0.16 - _camLeadZ) * kLead;
-        const k = 1 - Math.exp(-d * 7.5);
-        _camFocus.x += (pos.x + _camLeadX - _camFocus.x) * k;
-        _camFocus.y += (pos.y - _camFocus.y) * k;
-        _camFocus.z += (pos.z + _camLeadZ - _camFocus.z) * k;
+        const k = 1 - Math.exp(-d * (peek ? 9 : 7.5));
+        const tx = peek ? peek.x : pos.x + _camLeadX;
+        const tz = peek ? peek.z : pos.z + _camLeadZ;
+        const ty = peek ? getTerrainHeightAt(peek.x, peek.z) : pos.y;
+        _camFocus.x += (tx - _camFocus.x) * k;
+        _camFocus.y += (ty - _camFocus.y) * k;
+        _camFocus.z += (tz - _camFocus.z) * k;
         camera.position.set(_camFocus.x + cameraOffset.x, _camFocus.y + cameraOffset.y, _camFocus.z + cameraOffset.z);
         camera.lookAt(_camFocus);
     }
@@ -11654,6 +11691,53 @@
         } catch (err) {}
     }
 
+    // ===== Tombol beli cepat (di bawah panel koin) =====
+    let _qbSig = '', _qbTimer = 0;
+    function nearSecretShop() {
+        if (!player) return false;
+        for (let i = 0; i < shopkeepers.length; i++) {
+            const sk = shopkeepers[i];
+            if (sk.shopType === 'secret' && player.group.position.distanceTo(sk.group.position) < 110) return true;
+        }
+        return false;
+    }
+    // Item yang emasnya sudah cukup (item rahasia hanya jika pemain berada di dekat pedagang rahasia, sama seperti di toko)
+    function getQuickBuyItems() {
+        if (!player || player.isDead || isSpectatorMode) return [];
+        const near = nearSecretShop();
+        return SHOP_ITEMS.filter(it => player.gold >= it.cost && (!it.secretOnly || near)).sort((a, b) => b.cost - a.cost);
+    }
+    function updateQuickBuy(force) {
+        const el = document.getElementById('quick-buy');
+        if (!el) return;
+        const items = gameState === 1 ? getQuickBuyItems() : [];
+        const shown = items.slice(0, 3);
+        const sig = shown.map(i => i.id).join(',') + '|' + (items.length - shown.length);
+        if (!force && sig === _qbSig) return;
+        _qbSig = sig;
+        if (!shown.length) {
+            el.classList.add('hidden');
+            el.innerHTML = '';
+            return;
+        }
+        el.innerHTML = shown.map(it =>
+            `<button type="button" class="qb-btn" onclick="quickBuyItem('${it.id}')" title="${it.desc}">` +
+            `<span>${it.icon}</span><span class="qb-name">${it.name}</span><span class="qb-cost">🪙${it.cost}</span></button>`
+        ).join('') + (items.length > shown.length ? `<div class="qb-more">+${items.length - shown.length} item lagi di toko</div>` : '');
+        el.classList.remove('hidden');
+    }
+    // Sama persis dengan membeli dari menu toko: emas berkurang, efek item diterapkan, suara & efek muncul
+    function quickBuyItem(itemId) {
+        if (gameState !== 1 || !player || player.isDead) return;
+        const item = SHOP_ITEMS.find(it => it.id === itemId);
+        if (!item || player.gold < item.cost || (item.secretOnly && !nearSecretShop())) {
+            updateQuickBuy(true);
+            return;
+        }
+        buyShopItem(itemId);
+        updateQuickBuy(true);
+    }
+
     function renderShopItems() {
         if (!player) return;
         document.getElementById('shop-gold-display').innerText = player.gold;
@@ -12708,7 +12792,57 @@
             ctx.stroke();
             ctx.restore();
         });
+
+        if (_minimapPeek) {
+            const pk = toMini(_minimapPeek.x, _minimapPeek.z);
+            ctx.strokeStyle = '#fde047';
+            ctx.lineWidth = 1.8;
+            ctx.beginPath();
+            ctx.arc(pk.x, pk.y, 6, 0, Math.PI * 2);
+            ctx.moveTo(pk.x - 10, pk.y); ctx.lineTo(pk.x + 10, pk.y);
+            ctx.moveTo(pk.x, pk.y - 10); ctx.lineTo(pk.x, pk.y + 10);
+            ctx.stroke();
+        }
     }
+
+    // Sentuh peta mini: kamera menuju titik yang ditekan; dilepas -> kembali ke hero
+    (function initMinimapPeek() {
+        const canvas = document.getElementById('minimap');
+        if (!canvas) return;
+        const setPeek = (e) => {
+            const r = canvas.getBoundingClientRect();
+            if (!r.width || !r.height) return;
+            const nx = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));
+            const nz = Math.min(1, Math.max(0, (e.clientY - r.top) / r.height));
+            _minimapPeek = {
+                x: Math.max(-1300, Math.min(1300, (nx - 0.5) * MAP_SIZE)),
+                z: Math.max(-1300, Math.min(1300, (nz - 0.5) * MAP_SIZE))
+            };
+            if (typeof drawMinimap === 'function') drawMinimap(); // penanda langsung terlihat
+        };
+        const end = (e) => {
+            if (_peekPointerId !== null && e.pointerId !== _peekPointerId) return;
+            _peekPointerId = null;
+            if (_minimapPeek) {
+                _minimapPeek = null;
+                if (typeof drawMinimap === 'function') drawMinimap();
+            }
+        };
+        canvas.addEventListener('pointerdown', (e) => {
+            if (gameState !== 1) return;
+            e.preventDefault();
+            try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+            _peekPointerId = e.pointerId;
+            setPeek(e);
+        });
+        canvas.addEventListener('pointermove', (e) => {
+            if (_peekPointerId === e.pointerId && _minimapPeek) { e.preventDefault(); setPeek(e); }
+        });
+        canvas.addEventListener('pointerup', end);
+        canvas.addEventListener('pointercancel', end);
+        canvas.addEventListener('lostpointercapture', end);
+        window.addEventListener('blur', () => { _peekPointerId = null; _minimapPeek = null; });
+    })();
 
     function syncRemoteHeroEntities(peers) {
         const cn = window.CloudNet;
@@ -13485,6 +13619,8 @@
         const nowSec = now * 0.001;
         lastTime = now;
         perfGovernor(rawMs, _lastWorkMs);
+        _qbTimer -= dt;
+        if (_qbTimer <= 0) { _qbTimer = 0.25; updateQuickBuy(false); }
         _frameT0 = performance.now();
         _lodFrame++;
 
@@ -13736,6 +13872,7 @@
             if (f.life <= 0) { f.el.remove(); _floatPool.push(f.el); floatTexts.splice(i, 1); }
         }
 
+        if (_minimapPeek && player && player.isDead && camera) updateFollowCamera(player.group.position, dt);
         if (renderer && scene && camera) {
             // Level kualitas >=1 (perangkat lambat): bayangan diperbarui tiap 2 frame
             if (_perfLevel >= 1) {
