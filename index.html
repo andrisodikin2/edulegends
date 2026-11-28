@@ -1604,6 +1604,8 @@
         .hp-wrap, .hero-overhead-badge { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
         /* Perangkat sedang/lemah (atau saat FPS turun): blur latar HUD & soal dimatikan (sangat berat di atas kanvas yang bergerak) */
         #clock-text { pointer-events: auto; }
+        .cine-on #hud, .cine-on #floating-ui { opacity: 0; transition: opacity 0.5s; }
+        .cine-on #hud, .cine-on #hud * { pointer-events: none !important; }
         /* Tombol beli cepat */
         #quick-buy { position: absolute; top: 58px; right: 14px; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; pointer-events: none; z-index: 55; }
         #quick-buy.hidden { display: none; }
@@ -5704,6 +5706,7 @@
     }
     let _camFocus = null, _camPrevPos = null, _camLeadX = 0, _camLeadZ = 0;
     function resetFollowCamera(pos) {
+        if (_coreCinematic || _cineOrig) cleanupCoreCinematic();
         _minimapPeek = null;
         _peekPointerId = null;
         _camFocus = new THREE.Vector3().copy(pos);
@@ -5864,6 +5867,154 @@
                 if (pool.length < 48) { m.userData.inPool = true; pool.push(m); }
             }
         });
+    }
+
+    // ===== SINEMATIK KEHANCURAN CORE: kamera mendekat, Core berguncang, meledak bertahap, runtuh, baru halaman hasil =====
+    let _coreCinematic = null, _cineOrig = null, _cineDebrisMat = null, _cineFlashEl = null;
+    const CINE_COLLAPSE_END = 3.6, CINE_TOTAL = 4.8;
+
+    function cineFlash(opacity, fadeSec) {
+        if (!_cineFlashEl) {
+            _cineFlashEl = document.createElement('div');
+            _cineFlashEl.style.cssText = 'position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:190;';
+            document.body.appendChild(_cineFlashEl);
+        }
+        _cineFlashEl.style.transition = fadeSec > 0 ? `opacity ${fadeSec}s ease-out` : 'none';
+        _cineFlashEl.style.opacity = String(opacity);
+    }
+    function cineSpawnDebris(c, count, speed, from) {
+        if (!_cineDebrisMat) _cineDebrisMat = new THREE.MeshStandardMaterial({ color: 0x6b7280, roughness: 0.92, metalness: 0.05 });
+        const sizes = [4, 6, 9];
+        for (let i = 0; i < count; i++) {
+            if (c.debris.length > 46) return;
+            const s = sizes[(Math.random() * 3) | 0];
+            const m = new THREE.Mesh(fxGeo('BoxGeometry', s, s * 0.8, s * 1.1), _cineDebrisMat);
+            const ang = Math.random() * Math.PI * 2, r = Math.random() * c.radius * 0.7;
+            m.position.set(from.x + Math.cos(ang) * r, from.y + 8 + Math.random() * 70, from.z + Math.sin(ang) * r);
+            m.rotation.set(Math.random() * 6, Math.random() * 6, Math.random() * 6);
+            scene.add(m);
+            const sp = speed * (0.45 + Math.random() * 0.8);
+            c.debris.push({
+                mesh: m,
+                vx: Math.cos(ang) * sp, vy: 120 + Math.random() * 220 * (speed / 120), vz: Math.sin(ang) * sp,
+                sx: (Math.random() - 0.5) * 9, sy: (Math.random() - 0.5) * 9, life: 1.8 + Math.random() * 1.2
+            });
+        }
+    }
+    function startCoreCollapse(tower, victory) {
+        if (_coreCinematic) return;
+        const gp = tower.group.position;
+        _coreCinematic = {
+            tower, group: tower.group, victory,
+            base: new THREE.Vector3(gp.x, gp.y, gp.z),
+            radius: tower.radius || 45,
+            color: tower.team === 'blue' ? 0x00e5ff : 0xff3b30,
+            t: 0, nextBlast: 0.1, nextDust: 0.05, shock1: false, shock2: false, finale: false, debris: [],
+            tilt: Math.random() < 0.5 ? -1 : 1
+        };
+        if (!_cineOrig && typeof cameraOffset !== 'undefined' && cameraOffset) _cineOrig = { y: cameraOffset.y, z: cameraOffset.z };
+        if (!isSpectatorMode) { _minimapPeek = { x: gp.x, z: gp.z }; _peekPointerId = null; } // kamera menuju Core
+        document.documentElement.classList.add('cine-on');
+        playSfx('towerfall', gp);
+    }
+    function cleanupCoreCinematic() {
+        const c = _coreCinematic;
+        if (c) {
+            c.debris.forEach(d => { scene.remove(d.mesh); });
+            if (c.group && c.group.parent) { scene.remove(c.group); disposeGeometries(c.group); }
+        }
+        _coreCinematic = null;
+        if (_cineOrig && cameraOffset) { cameraOffset.y = _cineOrig.y; cameraOffset.z = _cineOrig.z; }
+        _cineOrig = null;
+        _minimapPeek = null;
+        document.documentElement.classList.remove('cine-on');
+        if (_cineFlashEl) { _cineFlashEl.style.transition = 'none'; _cineFlashEl.style.opacity = '0'; }
+    }
+    function updateCoreCinematic(dt) {
+        const c = _coreCinematic;
+        if (!c) return;
+        c.t += dt;
+        const t = c.t, g = c.group, base = c.base, tw = c.tower;
+        const prog = Math.min(1, t / CINE_COLLAPSE_END);
+        const ease = prog * prog;
+        const rnd = () => Math.random() - 0.5;
+
+        if (!c.finale) {
+            // guncangan makin kuat, menara miring & tenggelam bertahap
+            const amp = 0.4 + 3.4 * prog;
+            g.position.set(base.x + rnd() * amp, base.y - 95 * ease, base.z + rnd() * amp);
+            g.rotation.z = c.tilt * 0.26 * ease + rnd() * 0.012 * prog;
+            g.rotation.x = -0.09 * ease;
+            g.scale.y = 1 - 0.28 * ease;
+            if (tw.crystal) tw.crystal.rotation.y += dt * (3 + 16 * prog);
+            if (tw.towerLight) tw.towerLight.intensity = 4.8 + 11 * prog + Math.random() * 3.5;
+
+            if (t > 0.15 && !c.shock1) { c.shock1 = true; spawnWeaponAttackVfx(base, 0, c.color, 'slam'); playSfx('slam', base); }
+            if (t > 1.7 && !c.shock2) { c.shock2 = true; spawnWeaponAttackVfx(base, 0, 0xffb347, 'slam'); playSfx('slam', base); }
+
+            c.nextBlast -= dt;
+            if (c.nextBlast <= 0) {
+                c.nextBlast = 0.2 - 0.11 * prog;
+                const ang = Math.random() * Math.PI * 2, r = Math.random() * c.radius * 0.9;
+                const hy = 12 + Math.random() * 100 * (1 - 0.55 * ease);
+                const bp = new THREE.Vector3(base.x + Math.cos(ang) * r, base.y + hy - 95 * ease, base.z + Math.sin(ang) * r);
+                spawnBurst(bp, Math.random() < 0.5 ? c.color : 0xffb347, 14);
+                if (Math.random() < 0.55) spawnCombatFlashLight(bp, 0xffa94d, 7, 200, 0.25);
+                playSfx(Math.random() < 0.4 ? 'slam' : 'hit', base);
+                cineSpawnDebris(c, 2, 110 + 90 * prog, base);
+            }
+            c.nextDust -= dt;
+            if (c.nextDust <= 0) {
+                c.nextDust = 0.13;
+                const ang = Math.random() * Math.PI * 2;
+                spawnBurst(new THREE.Vector3(base.x + Math.cos(ang) * c.radius, base.y + 6, base.z + Math.sin(ang) * c.radius), 0x9a8f7e, 8);
+            }
+            if (t >= CINE_COLLAPSE_END) {
+                // ledakan puncak: kilatan putih, Core lenyap, serpihan beterbangan
+                c.finale = true;
+                const top = new THREE.Vector3(base.x, base.y + 30, base.z);
+                spawnBurst(top, 0xffffff, 70);
+                spawnBurst(top, c.color, 60);
+                spawnBurst(top, 0xffd700, 60);
+                spawnCombatFlashLight(top, 0xffffff, 16, 380, 0.8);
+                playSfx('towerfall', base);
+                playSfx('ultimate', base);
+                cineFlash(1, 0);
+                setTimeout(() => cineFlash(0, 1.1), 60);
+                cineSpawnDebris(c, 26, 260, base);
+                if (g.parent) { scene.remove(g); disposeGeometries(g); }
+            }
+        }
+
+        // fisika serpihan
+        for (let i = c.debris.length - 1; i >= 0; i--) {
+            const d = c.debris[i], m = d.mesh;
+            d.vy -= 520 * dt;
+            m.position.x += d.vx * dt; m.position.y += d.vy * dt; m.position.z += d.vz * dt;
+            m.rotation.x += d.sx * dt; m.rotation.y += d.sy * dt;
+            if (m.position.y < 2) { m.position.y = 2; d.vy *= -0.25; d.vx *= 0.6; d.vz *= 0.6; d.sx *= 0.5; d.sy *= 0.5; d.life -= dt * 2; }
+            d.life -= dt;
+            if (d.life <= 0) { scene.remove(m); c.debris.splice(i, 1); }
+        }
+
+        // kamera: mendekat ke Core + guncangan layar
+        if (!isSpectatorMode && camera && _cineOrig) {
+            const z = Math.min(1, t / 1.2);
+            cameraOffset.y = _cineOrig.y * (1 - 0.3 * z);
+            cameraOffset.z = _cineOrig.z * (1 - 0.3 * z);
+            updateFollowCamera(base, dt);
+            if (!c.finale || t < CINE_COLLAPSE_END + 0.6) {
+                const sh = (c.finale ? 3.2 : 0.4 + 2.6 * prog);
+                camera.position.x += rnd() * sh;
+                camera.position.y += rnd() * sh * 0.7;
+            }
+        }
+
+        if (t >= CINE_TOTAL) {
+            const victory = c.victory;
+            cleanupCoreCinematic();
+            if (gameState !== 3) endMatch(victory);
+        }
     }
 
     // Kompilasi shader di muka (saat layar loading) -> tidak ada tersendat ketika efek/unit baru pertama kali muncul
@@ -11090,7 +11241,14 @@
             this.state = 'DESTROYED';
             spawnBurst(this.group.position, 0xffd700, 50);
             playSfx('towerfall', this.group.position);
-            this.die();
+            if (this.isCore) {
+                // Core tetap terlihat untuk animasi runtuh; hanya ditandai hancur & label dibuang
+                this.isDead = true;
+                if (this.hpWrap) this.hpWrap.remove();
+                if (this.lbl) this.lbl.remove();
+            } else {
+                this.die();
+            }
 
             if (this.isInteractiveGate) {
                 remainingGates = Math.max(0, remainingGates - 1);
@@ -11107,10 +11265,9 @@
                 }
             }
             if (this.isCore) {
-                // Core hancur = pertandingan selesai (jeda singkat agar ledakannya terlihat)
+                // Core hancur = pertandingan selesai: animasi kehancuran dulu, baru halaman hasil
                 const myTeam = player ? player.team : 'blue';
-                const victory = this.team !== myTeam;
-                setTimeout(() => { if (gameState !== 3) endMatch(victory); }, 1300);
+                startCoreCollapse(this, this.team !== myTeam);
             }
         }
 
@@ -12829,7 +12986,7 @@
             }
         };
         canvas.addEventListener('pointerdown', (e) => {
-            if (gameState !== 1) return;
+            if (gameState !== 1 || _coreCinematic) return;
             e.preventDefault();
             try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
             _peekPointerId = e.pointerId;
@@ -13676,21 +13833,25 @@
                 if (_clockEl) _clockEl.innerText = `${mm}:${ss}`;
             }
 
-            waveTimer -= dt;
-            if (waveTimer <= 0) {
-                spawnMinionWave();
-                waveTimer = 15;
-            }
+            if (_coreCinematic) {
+                updateCoreCinematic(dt); // permainan dibekukan, hanya efek & kamera sinematik yang berjalan
+            } else {
+                waveTimer -= dt;
+                if (waveTimer <= 0) {
+                    spawnMinionWave();
+                    waveTimer = 15;
+                }
 
-            updateShopkeepers(dt, nowSec);
+                updateShopkeepers(dt, nowSec);
 
-            for (let i = entities.length - 1; i >= 0; i--) {
-                entities[i].update(dt);
-                if (entities[i].isDead && !(entities[i] instanceof Hero)) entities.splice(i, 1);
-            }
-            for (let i = projectiles.length - 1; i >= 0; i--) {
-                projectiles[i].update(dt);
-                if (projectiles[i].life <= 0) projectiles.splice(i, 1);
+                for (let i = entities.length - 1; i >= 0; i--) {
+                    entities[i].update(dt);
+                    if (entities[i].isDead && !(entities[i] instanceof Hero)) entities.splice(i, 1);
+                }
+                for (let i = projectiles.length - 1; i >= 0; i--) {
+                    projectiles[i].update(dt);
+                    if (projectiles[i].life <= 0) projectiles.splice(i, 1);
+                }
             }
 
             if (isSpectatorMode && camera) {
@@ -13872,7 +14033,7 @@
             if (f.life <= 0) { f.el.remove(); _floatPool.push(f.el); floatTexts.splice(i, 1); }
         }
 
-        if (_minimapPeek && player && player.isDead && camera) updateFollowCamera(player.group.position, dt);
+        if (_minimapPeek && !_coreCinematic && player && player.isDead && camera) updateFollowCamera(player.group.position, dt);
         if (renderer && scene && camera) {
             // Level kualitas >=1 (perangkat lambat): bayangan diperbarui tiap 2 frame
             if (_perfLevel >= 1) {
