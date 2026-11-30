@@ -1636,12 +1636,44 @@
         .kb-open .overlay { bottom: auto; height: var(--vvh, 100%); }
         .kb-open #start-screen .inline-flex, .kb-open #start-screen button { display: none !important; }
 
-        #quality-select option { background: #0f172a; color: #ffffff; }
+        #quality-select option, #teamsize-select option { background: #0f172a; color: #ffffff; }
         .perf-lite #hud, .perf-lite #hud *,
         .perf-lite #quiz-screen, .perf-lite #quiz-screen *,
         .perf-lite #shop-screen, .perf-lite #shop-screen *,
         .perf-lite #game-menu-screen, .perf-lite #game-menu-screen * {
             backdrop-filter: none !important; -webkit-backdrop-filter: none !important;
+        }
+    </style>
+    <style id="vs-style">
+        /* Panel "Tim Biru vs Tim Merah" pada layar loading arena */
+        #arena-loading-screen .card-modal { max-width: min(700px, 96vw) !important; }
+        #loading-vs { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 2px 0 14px; }
+        #loading-vs.hidden { display: none; }
+        .vs-side { flex: 1 1 0; min-width: 0; }
+        .vs-label { font-size: 0.62rem; font-weight: 900; letter-spacing: 1.5px; margin-bottom: 4px; }
+        .vs-label-blue { color: #7dd3fc; } .vs-label-red { color: #fda4af; }
+        .vs-team { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; padding: 7px; border-radius: 14px; }
+        .vs-blue { background: linear-gradient(180deg, rgba(14,116,144,0.38), rgba(30,58,138,0.28)); border: 1.5px solid rgba(56,189,248,0.65); }
+        .vs-red { background: linear-gradient(180deg, rgba(153,27,27,0.38), rgba(127,29,29,0.28)); border: 1.5px solid rgba(248,113,113,0.65); }
+        .vs-center { font-family: 'Cinzel', serif; font-weight: 900; font-size: 1.7rem; color: #fde047; text-shadow: 0 0 14px rgba(253,224,71,0.75), 0 2px 0 #92400e; flex: 0 0 auto; }
+        .vs-card { width: clamp(44px, 9.5vw, 80px); text-align: center; }
+        .vs-photo { width: 100%; aspect-ratio: 5 / 6; border-radius: 10px; overflow: hidden; position: relative; display: flex; align-items: center; justify-content: center;
+            background: radial-gradient(circle at 50% 28%, rgba(255,255,255,0.2), rgba(2,6,23,0.7)); border: 1.5px solid var(--vs-accent, #38bdf8); }
+        .vs-photo img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 38%; animation: vsFade 0.45s ease-out both; }
+        .vs-icon { font-size: 1.7rem; opacity: 0.9; }
+        .vs-me .vs-photo { box-shadow: 0 0 0 2px #fde047, 0 0 12px rgba(253,224,71,0.6); }
+        .vs-name { margin-top: 3px; font-size: 0.62rem; font-weight: 800; color: #e2e8f0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .vs-hero { font-size: 0.54rem; font-weight: 700; color: #94a3b8; letter-spacing: 0.4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        @keyframes vsFade { from { opacity: 0; transform: scale(1.06); } to { opacity: 1; transform: none; } }
+        @media (max-height: 520px) {
+            #loading-vs { margin: 0 0 6px; gap: 6px; }
+            .vs-card { width: clamp(36px, 7vw, 52px); }
+            .vs-center { font-size: 1.15rem; }
+            .vs-name { font-size: 0.5rem; } .vs-hero { display: none; }
+            .vs-team { padding: 4px; gap: 4px; } .vs-label { font-size: 0.5rem; margin-bottom: 2px; }
+            #arena-loading-screen .title-main { font-size: 1.05rem !important; }
+            #arena-loading-screen p { margin: 2px 0 6px !important; }
+            #loading-tips { display: none; }
         }
     </style>
 </head>
@@ -1695,6 +1727,16 @@
                         <span>Hero:</span>
                         <span id="home-selected-hero-badge" class="font-cinzel font-black text-cyan-300">⚔️ AETHER</span>
                     </div>
+                    <label class="inline-flex items-center gap-2 rounded-full border border-rose-400/50 bg-slate-900/90 px-3 text-xs font-bold text-rose-200 shadow-inner whitespace-nowrap" style="min-height: 38px;">
+                        <span>⚔️ Mode:</span>
+                        <select id="teamsize-select" onchange="setTeamSizePreference(this.value)" class="bg-transparent font-extrabold text-white outline-none">
+                            <option value="1">1 x 1</option>
+                            <option value="2">2 x 2</option>
+                            <option value="3">3 x 3</option>
+                            <option value="4">4 x 4</option>
+                            <option value="5">5 x 5</option>
+                        </select>
+                    </label>
                     <label class="inline-flex items-center gap-2 rounded-full border border-emerald-400/50 bg-slate-900/90 px-3 text-xs font-bold text-emerald-200 shadow-inner whitespace-nowrap" style="min-height: 38px;">
                         <span>🎮 Grafis:</span>
                         <select id="quality-select" onchange="setQualityPreference(this.value)" class="bg-transparent font-extrabold text-white outline-none">
@@ -2432,6 +2474,18 @@
                 Menyiapkan Battle of Knowledge...
             </p>
 
+            <div id="loading-vs" class="hidden">
+                <div class="vs-side">
+                    <div class="vs-label vs-label-blue">TIM BIRU</div>
+                    <div class="vs-team vs-blue" id="vs-blue"></div>
+                </div>
+                <div class="vs-center">VS</div>
+                <div class="vs-side">
+                    <div class="vs-label vs-label-red">TIM MERAH</div>
+                    <div class="vs-team vs-red" id="vs-red"></div>
+                </div>
+            </div>
+
             <div style="display: flex; justify-content: space-between; align-items: center; font-size: 0.85rem; font-weight: 800; margin-bottom: 6px;">
                 <span id="loading-step-label" style="color: #fde047;">Inisialisasi Engine Grafis 3D...</span>
                 <span id="loading-percent-text" style="color: #00e5ff; font-family: 'Cinzel', serif; font-size: 1.05rem;">0%</span>
@@ -2441,7 +2495,7 @@
                 <div id="loading-progress-bar" style="width: 0%; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #0284c7, #00e5ff, #fde047); box-shadow: 0 0 14px rgba(0, 229, 255, 0.75); transition: width 0.16s ease-out;"></div>
             </div>
 
-            <div style="font-size: 0.78rem; color: #94a3b8; font-weight: 600;">
+            <div id="loading-tips" style="font-size: 0.78rem; color: #94a3b8; font-weight: 600;">
                 💡 Tips: Hancurkan Tower hingga 90% untuk membuka Gerbang Pengetahuan!
             </div>
         </div>
@@ -5615,6 +5669,202 @@
         document.addEventListener('focusout', () => setTimeout(update, 200));
     })();
 
+    // ===== MODE TIM (permainan individu): jumlah teman & lawan komputer 1x1 ... 5x5 =====
+    const BOT_NAMES = ['Vexor', 'Nyx', 'Rook', 'Kairo', 'Mira', 'Zane', 'Luna', 'Orion', 'Sage', 'Talon'];
+    // Titik jaga bot per jalur & tim (di sisi sendiri sungai; bot maju mengikuti minion jalurnya)
+    const BOT_HOLD = {
+        mid: { blue: [-140, 140], red: [140, -140] },
+        top: { blue: [-960, -180], red: [-180, -960] },
+        bot: { blue: [180, 960], red: [960, -180] }
+    };
+    let botHeroes = [];
+    function soloTeamSizeLabel() { return getTeamSize(); }
+    function getTeamSize() {
+        let v = 1;
+        try { v = parseInt(localStorage.getItem('edu_teamsize') || '1', 10); } catch (e) {}
+        return (v >= 1 && v <= 5) ? v : 1;
+    }
+    function setTeamSizePreference(v) {
+        try { localStorage.setItem('edu_teamsize', String(parseInt(v, 10) || 1)); } catch (e) {}
+    }
+    (function initTeamSizeSelect() {
+        const s = document.getElementById('teamsize-select');
+        if (s) s.value = String(getTeamSize());
+    })();
+    function shuffleArr(a) {
+        for (let i = a.length - 1; i > 0; i--) {
+            const j = (Math.random() * (i + 1)) | 0;
+            const t = a[i]; a[i] = a[j]; a[j] = t;
+        }
+        return a;
+    }
+    // Rencana bot (dipilih sebelum layar loading agar fotonya bisa ditampilkan, lalu dipakai saat pertandingan dibuat)
+    let _plannedSoloBots = null;
+    function planSoloBots(myTeam, size, playerHeroId) {
+        const ids = Object.keys(HERO_PROFILES);
+        const names = shuffleArr(BOT_NAMES.slice());
+        const pick = (pool, n) => {
+            const out = [];
+            let bag = shuffleArr(pool.slice());
+            while (out.length < n) {
+                if (!bag.length) bag = shuffleArr(ids.slice());
+                out.push(bag.pop());
+            }
+            return out;
+        };
+        const allyIds = pick(ids.filter(i => i !== playerHeroId), size - 1);
+        const enemyIds = pick(ids, size);
+        const allies = allyIds.map((id, i) => ({ heroId: id, name: 'BOT ' + (names.pop() || 'AI'), lane: ['top', 'bot', 'mid'][i % 3] }));
+        const enemies = enemyIds.map((id, i) => ({ heroId: id, name: 'BOT ' + (names.pop() || 'AI'), lane: ['mid', 'top', 'bot'][i % 3] }));
+        return { myTeam, size, playerHeroId, allies, enemies };
+    }
+    // Buat (size-1) teman & size lawan komputer; hero dipilih acak dan sebisa mungkin berbeda-beda
+    function spawnSoloTeamBots(myTeam, size, playerHeroId) {
+        let plan = _plannedSoloBots;
+        _plannedSoloBots = null;
+        if (!plan || plan.myTeam !== myTeam || plan.size !== size || plan.playerHeroId !== playerHeroId) {
+            plan = planSoloBots(myTeam, size, playerHeroId);
+        }
+        const oppTeam = myTeam === 'blue' ? 'red' : 'blue';
+        const offsets = [[0, 0], [70, 0], [-70, 0], [0, 70], [0, -70]];
+        const sgn = (team) => team === 'red' ? 1 : -1; // basis merah di (+x,-z), biru di (-x,+z)
+        const made = [];
+        const make = (spec, team, idx, centerDist) => {
+            const o = offsets[idx % offsets.length];
+            const x = sgn(team) * centerDist + o[0];
+            const z = -sgn(team) * centerDist + o[1];
+            const b = new Hero(x, z, team, false, spec.heroId, false, '', spec.name);
+            b.aiLane = spec.lane;
+            made.push(b);
+            return b;
+        };
+        plan.allies.forEach((s, i) => make(s, myTeam, i + 1, 800));
+        const enemies = plan.enemies.map((s, i) => make(s, oppTeam, i, 760));
+        botHeroes = made;
+        return enemies[0] || null;
+    }
+
+    // ===== Daftar pemain arena (tim biru vs tim merah) + foto hero pada layar loading =====
+    let _arenaRoster = null, _portraitAbort = false;
+    const _portraitCache = {};
+    // Siapa saja yang akan bermain: pemain, teman/lawan komputer, atau pemain multiplayer
+    function planArenaRoster(customSubtitle) {
+        const cn = window.CloudNet;
+        const isMp = Boolean(cn && cn.roomId);
+        const spectator = typeof customSubtitle === 'string' && customSubtitle.indexOf('PANTAU') >= 0;
+        const roster = { blue: [], red: [] };
+        const myTeam = isMp && cn.myTeam ? cn.myTeam : 'blue';
+        const peers = isMp && cn.remotePeers ? Object.values(cn.remotePeers).filter(p => p && p.uid && !p.isSpectator && p.team !== 'spectator') : [];
+        if (!spectator) {
+            roster[myTeam].push({ heroId: selectedHeroId, name: getPlayerDisplayName(), isPlayer: true });
+        }
+        peers.forEach(p => {
+            if (!spectator && p.uid === cn.userId) return;
+            const team = p.team === 'red' ? 'red' : 'blue';
+            const name = (p.playerName && String(p.playerName).trim()) ? String(p.playerName).trim() : `Player-${String(p.uid).slice(0, 5)}`;
+            roster[team].push({ heroId: HERO_PROFILES[p.heroId] ? p.heroId : 'aether', name, isPlayer: false });
+        });
+        if (!spectator) {
+            const opp = myTeam === 'blue' ? 'red' : 'blue';
+            if (!isMp) {
+                const size = getTeamSize();
+                if (size > 1) {
+                    _plannedSoloBots = planSoloBots(myTeam, size, selectedHeroId);
+                    _plannedSoloBots.allies.forEach(s => roster[myTeam].push({ heroId: s.heroId, name: s.name, isPlayer: false }));
+                    _plannedSoloBots.enemies.forEach(s => roster[opp].push({ heroId: s.heroId, name: s.name, isPlayer: false }));
+                } else {
+                    roster[opp].push({ heroId: 'thorne', name: 'BOT Vexor', isPlayer: false });
+                }
+            } else {
+                const hasRemoteRed = peers.some(p => p.uid !== cn.userId && p.team === 'red');
+                const hasRemoteBlue = peers.some(p => p.uid !== cn.userId && (p.team || 'blue') === 'blue');
+                if ((myTeam === 'blue' && !hasRemoteRed) || (myTeam === 'red' && !hasRemoteBlue)) {
+                    roster[opp].push({ heroId: 'thorne', name: 'BOT Vexor', isPlayer: false });
+                }
+            }
+        }
+        _arenaRoster = roster;
+        return roster;
+    }
+    function _escHtml(s) {
+        return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+    function setPortraitInPanel(key, url) {
+        document.querySelectorAll('.vs-photo').forEach(el => {
+            if (el.getAttribute('data-pkey') === key) el.innerHTML = `<img src="${url}" alt="">`;
+        });
+    }
+    function renderArenaVsPanel(roster) {
+        const wrap = document.getElementById('loading-vs');
+        const blueEl = document.getElementById('vs-blue');
+        const redEl = document.getElementById('vs-red');
+        if (!wrap || !blueEl || !redEl) return;
+        if (!roster || (roster.blue.length + roster.red.length) < 1) { wrap.classList.add('hidden'); return; }
+        const build = (list, team) => list.map(e => {
+            const cfg = HERO_PROFILES[e.heroId] || HERO_PROFILES.aether;
+            const key = `${e.heroId}|${team}`;
+            const cached = _portraitCache[key];
+            return `<div class="vs-card${e.isPlayer ? ' vs-me' : ''}" style="--vs-accent:${team === 'red' ? '#fb7185' : '#38bdf8'}">` +
+                `<div class="vs-photo" data-pkey="${key}">${cached ? `<img src="${cached}" alt="">` : `<span class="vs-icon">${cfg.icon}</span>`}</div>` +
+                `<div class="vs-name">${_escHtml(e.name)}</div><div class="vs-hero">${_escHtml(cfg.name)}</div></div>`;
+        }).join('');
+        blueEl.innerHTML = build(roster.blue, 'blue');
+        redEl.innerHTML = build(roster.red, 'red');
+        wrap.classList.remove('hidden');
+    }
+    // Foto hero diambil dari model 3D hero itu sendiri (satu kali per hero, disimpan untuk pertandingan berikutnya)
+    async function prepareArenaPortraits(roster) {
+        if (typeof THREE === 'undefined' || !roster) return;
+        const tier = detectPerfTier();
+        if (tier === 'ultra' || tier === 'low') return; // perangkat lemah: kartu bergambar ikon (tanpa render tambahan)
+        const need = [], seen = new Set();
+        [['blue', roster.blue], ['red', roster.red]].forEach(([team, list]) => list.forEach(e => {
+            const key = `${e.heroId}|${team}`;
+            if (!seen.has(key) && !_portraitCache[key] && HERO_PROFILES[e.heroId]) { seen.add(key); need.push({ key, heroId: e.heroId, team }); }
+        }));
+        if (!need.length) return;
+        _portraitAbort = false;
+        let r2 = null;
+        try {
+            const W = 200, H = 240;
+            r2 = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+            r2.setPixelRatio(1);
+            r2.setSize(W, H);
+            r2.toneMapping = THREE.ACESFilmicToneMapping;
+            r2.toneMappingExposure = 1.22;
+            const sc = new THREE.Scene();
+            const cam = new THREE.PerspectiveCamera(32, W / H, 0.1, 300);
+            cam.position.set(0, 13.4, 50);
+            cam.lookAt(0, 12.6, 0);
+            sc.add(new THREE.HemisphereLight(0xe0f2fe, 0x1e293b, 0.95));
+            const keyL = new THREE.DirectionalLight(0xfff5e4, 1.55);
+            keyL.position.set(18, 32, 24);
+            sc.add(keyL);
+            const rim = new THREE.DirectionalLight(0x38bdf8, 1.15);
+            rim.position.set(-20, 22, -22);
+            sc.add(rim);
+            for (const n of need) {
+                if (_portraitAbort) break;
+                await new Promise(res => setTimeout(res, 24)); // beri napas agar animasi loading tetap berjalan
+                try {
+                    rim.color.setHex(n.team === 'red' ? 0xfb7185 : 0x38bdf8);
+                    const rig = buildRealisticHeroRig(n.heroId, n.team === 'blue');
+                    rig.root.rotation.y = n.team === 'blue' ? 0.35 : -0.35; // saling berhadapan
+                    sc.add(rig.root);
+                    r2.render(sc, cam);
+                    const url = r2.domElement.toDataURL('image/webp', 0.88);
+                    _portraitCache[n.key] = url;
+                    setPortraitInPanel(n.key, url);
+                    sc.remove(rig.root);
+                    disposeGeometries(rig.root);
+                } catch (err) {}
+            }
+        } catch (err) {
+        } finally {
+            try { if (r2) { r2.dispose(); if (r2.forceContextLoss) r2.forceContextLoss(); } } catch (err) {}
+        }
+    }
+
     function getQualityPreference() {
         try { return localStorage.getItem('edu_quality') || 'auto'; } catch (e) { return 'auto'; }
     }
@@ -8442,6 +8692,37 @@
             }
         }
 
+        // Tujuan bot tim: berdiri sedikit di belakang minion sekutu terdepan di jalurnya; tanpa minion -> titik jaga jalur
+        botGoal(dt) {
+            if (!this._goalVec) this._goalVec = new THREE.Vector3();
+            this._goalTimer = (this._goalTimer || 0) - dt;
+            if (this._goalTimer <= 0 || this._goalLane !== this.aiLane) {
+                this._goalTimer = 0.5;
+                this._goalLane = this.aiLane;
+                const hold = (BOT_HOLD[this.aiLane] || BOT_HOLD.mid)[this.team];
+                const ex = this.team === 'blue' ? 1020 : -1020, ez = this.team === 'blue' ? -1020 : 1020;
+                const bx = -ex, bz = -ez; // basis sendiri
+                let best = null, bestD = Infinity;
+                for (let i = 0; i < entities.length; i++) {
+                    const e = entities[i];
+                    if (e instanceof Minion && e.team === this.team && !e.isDead && e.laneKey === this.aiLane) {
+                        const dx = e.group.position.x - ex, dz = e.group.position.z - ez;
+                        const d = dx * dx + dz * dz;
+                        if (d < bestD) { bestD = d; best = e; }
+                    }
+                }
+                if (best) {
+                    const bp = best.group.position;
+                    let vx = bx - bp.x, vz = bz - bp.z;
+                    const l = Math.sqrt(vx * vx + vz * vz) || 1;
+                    this._goalVec.set(bp.x + vx / l * 55, 0, bp.z + vz / l * 55);
+                } else {
+                    this._goalVec.set(hold[0], 0, hold[1]);
+                }
+            }
+            return this._goalVec;
+        }
+
         syncHeroOverheadUI() {
             if (!this.overheadBadge || !camera) return;
             const hide = () => {
@@ -8875,12 +9156,23 @@
                         if (this.skills.e.cur <= 0 && best < 220) this.castE();
                     }
                 } else {
-                    const midGoal = this.team === 'blue' ? new THREE.Vector3(-140, 0, 140) : new THREE.Vector3(140, 0, -140);
+                    const midGoal = this.aiLane ? this.botGoal(dt) : (this.team === 'blue' ? new THREE.Vector3(-140, 0, 140) : new THREE.Vector3(140, 0, -140));
                     if (this.group.position.distanceTo(midGoal) > 25) {
                         isMoving = true;
                         this.walkCycle += dt * 12;
-                        const dir = midGoal.clone().sub(this.group.position).normalize();
-                        this.group.position.addScaledVector(dir, this.speed * 0.65 * dt);
+                        if (this.aiLane) {
+                            // bot tim: berjalan dengan penghindar rintangan agar tidak tersangkut
+                            const gdir = { x: midGoal.x - this.group.position.x, z: midGoal.z - this.group.position.z };
+                            const gl = Math.sqrt(gdir.x * gdir.x + gdir.z * gdir.z) || 1;
+                            gdir.x /= gl; gdir.z /= gl;
+                            const st = computeSteeredDirection(this.group.position, gdir, this.radius, this.avoidSide || 1, this);
+                            this.avoidSide = st.chosenSide;
+                            this.group.position.x += st.dir.x * this.speed * 0.65 * dt;
+                            this.group.position.z += st.dir.z * this.speed * 0.65 * dt;
+                        } else {
+                            const dir = midGoal.clone().sub(this.group.position).normalize();
+                            this.group.position.addScaledVector(dir, this.speed * 0.65 * dt);
+                        }
                         faceTowardPoint(this.group, midGoal.x, midGoal.z, dt, 10);
                     }
                 }
@@ -12999,7 +13291,7 @@
             }
         }
 
-        const allHeroesToDraw = [enemyHero, player, ...Object.values(remotePlayersMap)];
+        const allHeroesToDraw = [...botHeroes, player, ...Object.values(remotePlayersMap)];
         allHeroesToDraw.forEach(hEnt => {
             if (!hEnt || hEnt.isDead) return;
             const pt = toMini(hEnt.group.position.x, hEnt.group.position.z);
@@ -13351,6 +13643,7 @@
 
         player = null;
         enemyHero = null;
+        botHeroes = [];
         remotePlayersMap = {};
 
         const cn = window.CloudNet;
@@ -13454,6 +13747,11 @@
         }
 
         updateArenaLoadingUi(0, 'Inisialisasi Engine Grafis 3D...');
+        let _roster = null;
+        try {
+            _roster = planArenaRoster(customSubtitle);
+            renderArenaVsPanel(_roster);
+        } catch (err) { _roster = null; }
         if (screen) screen.classList.remove('hidden');
 
         const nextFrame = () => new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve, 65)));
@@ -13461,6 +13759,10 @@
         (async () => {
             try {
                 await nextFrame();
+                if (_roster) {
+                    updateArenaLoadingUi(8, 'Memanggil para hero ke arena...');
+                    await Promise.race([prepareArenaPortraits(_roster), new Promise(res => setTimeout(res, 2600))]);
+                }
                 updateArenaLoadingUi(20, 'Membangun Medan Padang Rumput & Aliran Sungai...');
                 await nextFrame();
 
@@ -13489,6 +13791,7 @@
                     playWelcomeVoice(); // arena tampil: suara sambutan
                 }
             } finally {
+                _portraitAbort = true; // hentikan pembuatan foto bila masih berjalan
                 if (screen) screen.classList.add('hidden');
                 isLoadingArena = false;
             }
@@ -13579,7 +13882,7 @@
         if (modeBadge) {
             modeBadge.innerText = isMpRoom
                 ? `MP ${cn.roomId} • TIM ${myTeam === 'red' ? 'MERAH' : 'BIRU'}`
-                : 'BATTLE OF KNOWLEDGE';
+                : (soloTeamSizeLabel() > 1 ? `BATTLE OF KNOWLEDGE • ${soloTeamSizeLabel()}v${soloTeamSizeLabel()}` : 'BATTLE OF KNOWLEDGE');
         }
 
         remotePlayersMap = {};
@@ -13603,13 +13906,19 @@
         const hasRemoteRed = peerList.some(p => p.uid !== cn.userId && p.team === 'red');
         const hasRemoteBlue = peerList.some(p => p.uid !== cn.userId && (p.team || 'blue') === 'blue');
 
-        if (!isMpRoom || (myTeam === 'blue' && !hasRemoteRed) || (myTeam === 'red' && !hasRemoteBlue)) {
+        botHeroes = [];
+        const soloTeamSize = isMpRoom ? 1 : getTeamSize();
+        if (!isMpRoom && soloTeamSize > 1) {
+            enemyHero = spawnSoloTeamBots(myTeam, soloTeamSize, selectedHeroId);
+        } else if (!isMpRoom || (myTeam === 'blue' && !hasRemoteRed) || (myTeam === 'red' && !hasRemoteBlue)) {
             const botTeam = myTeam === 'blue' ? 'red' : 'blue';
             const botX = botTeam === 'red' ? 760 : -760;
             const botZ = botTeam === 'red' ? -760 : 760;
             enemyHero = new Hero(botX, botZ, botTeam, false, 'thorne', false, '', 'BOT Vexor');
+            botHeroes = [enemyHero];
         } else {
             enemyHero = null;
+            botHeroes = [];
         }
 
         if (isMpRoom && cn.remotePeers) {
