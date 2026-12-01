@@ -1645,35 +1645,70 @@
         }
     </style>
     <style id="vs-style">
-        /* Panel "Tim Biru vs Tim Merah" pada layar loading arena */
-        #arena-loading-screen .card-modal { max-width: min(700px, 96vw) !important; }
-        #loading-vs { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 2px 0 14px; }
+        /* Layar loading arena: PENUH layar. Tim biru (baris atas, rata kiri) vs tim merah (baris bawah, rata kanan) */
+        #arena-loading-screen {
+            padding: 0 !important; align-items: stretch !important; justify-content: stretch !important;
+            background-color: #050816;
+            background-image: linear-gradient(180deg, rgba(3,7,18,0.94) 0%, rgba(3,7,18,0.84) 38%, rgba(3,7,18,0.84) 62%, rgba(3,7,18,0.97) 100%), var(--edu-cover);
+            background-size: cover; background-position: center center; background-repeat: no-repeat;
+        }
+        #arena-loading-screen:not(.hidden) { animation: loadFadeIn 0.4s ease-out both; }
+        @keyframes loadFadeIn { from { opacity: 0; } to { opacity: 1; } }
+        #arena-loading-screen .card-modal {
+            width: 100% !important; max-width: none !important; height: 100% !important; max-height: none !important;
+            margin: 0 !important; border: none !important; border-radius: 0 !important; background: none !important;
+            box-shadow: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important;
+            padding: max(16px, env(safe-area-inset-top)) clamp(16px, 4vw, 56px) max(14px, env(safe-area-inset-bottom)) !important;
+            display: flex; flex-direction: column; align-items: stretch; overflow: hidden !important; text-align: center;
+        }
+        #arena-loading-screen .title-main { font-size: clamp(1.2rem, 3.6vw, 2.2rem) !important; }
+        #arena-loading-screen #loading-hero-subtitle { font-size: clamp(0.75rem, 1.6vw, 1rem) !important; margin: 4px 0 0 !important; }
+        #arena-loading-screen #loading-vs + div { margin-top: 0 !important; font-size: clamp(0.85rem, 1.8vw, 1.1rem) !important; max-width: 1320px; width: 100%; margin-left: auto !important; margin-right: auto !important; }
+        #arena-loading-screen .quiz-bar-bg { height: 14px !important; max-width: 1320px; width: 100%; margin: 6px auto 8px !important; }
+        #arena-loading-screen #loading-tips { text-align: center; margin: 0 auto; max-width: 1320px; }
+
+        #loading-vs { flex: 1 1 auto; display: flex; flex-direction: column; justify-content: center; gap: clamp(6px, 1.6vh, 16px);
+            width: 100%; max-width: 1320px; margin: 4px auto !important; min-height: 0; }
         #loading-vs.hidden { display: none; }
-        .vs-side { flex: 1 1 0; min-width: 0; }
-        .vs-label { font-size: 0.62rem; font-weight: 900; letter-spacing: 1.5px; margin-bottom: 4px; }
-        .vs-label-blue { color: #7dd3fc; } .vs-label-red { color: #fda4af; }
-        .vs-team { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; padding: 7px; border-radius: 14px; }
-        .vs-blue { background: linear-gradient(180deg, rgba(14,116,144,0.38), rgba(30,58,138,0.28)); border: 1.5px solid rgba(56,189,248,0.65); }
-        .vs-red { background: linear-gradient(180deg, rgba(153,27,27,0.38), rgba(127,29,29,0.28)); border: 1.5px solid rgba(248,113,113,0.65); }
-        .vs-center { font-family: 'Cinzel', serif; font-weight: 900; font-size: 1.7rem; color: #fde047; text-shadow: 0 0 14px rgba(253,224,71,0.75), 0 2px 0 #92400e; flex: 0 0 auto; }
-        .vs-card { width: clamp(44px, 9.5vw, 80px); text-align: center; }
-        .vs-photo { width: 100%; aspect-ratio: 5 / 6; border-radius: 10px; overflow: hidden; position: relative; display: flex; align-items: center; justify-content: center;
-            background: radial-gradient(circle at 50% 28%, rgba(255,255,255,0.2), rgba(2,6,23,0.7)); border: 1.5px solid var(--vs-accent, #38bdf8); }
-        .vs-photo img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 38%; animation: vsFade 0.45s ease-out both; }
-        .vs-icon { font-size: 1.7rem; opacity: 0.9; }
-        .vs-me .vs-photo { box-shadow: 0 0 0 2px #fde047, 0 0 12px rgba(253,224,71,0.6); }
-        .vs-name { margin-top: 3px; font-size: 0.62rem; font-weight: 800; color: #e2e8f0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-        .vs-hero { font-size: 0.54rem; font-weight: 700; color: #94a3b8; letter-spacing: 0.4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .vs-row { display: flex; gap: clamp(5px, 1vw, 14px); }
+        .vs-row-blue { justify-content: flex-start; }
+        .vs-row-red { justify-content: flex-end; }
+        .vs-strip { display: flex; align-items: center; justify-content: center; gap: 16px; padding: 4px 16px; text-align: center;
+            background: linear-gradient(90deg, rgba(30,64,175,0.55), rgba(15,23,42,0.78) 50%, rgba(127,29,29,0.55));
+            border-top: 1px solid rgba(148,163,184,0.28); border-bottom: 1px solid rgba(148,163,184,0.28);
+            font-size: clamp(0.68rem, 1.5vw, 0.98rem); font-weight: 600; color: #dbeafe; }
+        .vs-strip::before, .vs-strip::after { content: ''; flex: 1 1 0; height: 1px; background: linear-gradient(90deg, rgba(253,224,71,0), rgba(253,224,71,0.55)); }
+        .vs-strip::after { background: linear-gradient(270deg, rgba(253,224,71,0), rgba(253,224,71,0.55)); }
+        .vs-badge { line-height: 1; font-family: 'Cinzel', serif; font-weight: 900; font-size: clamp(1.1rem, 2.8vw, 1.9rem); color: #fde047;
+            text-shadow: 0 0 14px rgba(253,224,71,0.75), 0 2px 0 #92400e; flex: 0 0 auto; }
+
+        /* Kartu hero: tinggi seperti kartu pemain MOBA, tepi miring (jajar genjang) */
+        .vs-card { --card-w: clamp(46px, min(15.6vh, 17vw), 160px); width: var(--card-w); aspect-ratio: 0.58; position: relative; flex: 0 0 auto;
+            background: var(--vs-accent, #38bdf8); clip-path: polygon(7% 0, 100% 0, 93% 100%, 0 100%); }
+        .vs-inner { position: absolute; inset: 2px; overflow: hidden; clip-path: polygon(7% 0, 100% 0, 93% 100%, 0 100%);
+            background: radial-gradient(circle at 50% 24%, rgba(255,255,255,0.2), #0b1223 78%); }
+        .vs-photo { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
+        .vs-photo img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 26%; animation: vsFade 0.45s ease-out both; }
+        .vs-icon { font-size: clamp(1.4rem, 3.4vw, 2.6rem); opacity: 0.9; }
+        .vs-shade { position: absolute; left: 0; right: 0; bottom: 0; height: 48%; background: linear-gradient(0deg, rgba(2,6,23,0.96), rgba(2,6,23,0)); }
+        .vs-info { position: absolute; left: 12%; right: 8%; bottom: 17%; text-align: left; line-height: 1.2; }
+        .vs-hero { font-size: clamp(0.5rem, 1.15vw, 0.9rem); font-weight: 700; color: var(--vs-hero, #7dd3fc); letter-spacing: 0.3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .vs-name { font-size: clamp(0.55rem, 1.25vw, 0.95rem); font-weight: 800; color: #f8fafc; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .vs-prog { position: absolute; left: 0; right: 0; bottom: 0; height: 14%; background: rgba(2,6,23,0.8); display: flex; align-items: center; justify-content: center; overflow: hidden; }
+        .vs-prog-fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0%; background: linear-gradient(90deg, var(--vs-accent, #38bdf8), rgba(255,255,255,0.35)); opacity: 0.8; transition: width 0.15s linear; }
+        .vs-prog-txt { position: relative; font-size: clamp(0.5rem, 1.1vw, 0.8rem); font-weight: 800; color: #fff; }
         @keyframes vsFade { from { opacity: 0; transform: scale(1.06); } to { opacity: 1; transform: none; } }
+
         @media (max-height: 520px) {
-            #loading-vs { margin: 0 0 6px; gap: 6px; }
-            .vs-card { width: clamp(36px, 7vw, 52px); }
-            .vs-center { font-size: 1.15rem; }
-            .vs-name { font-size: 0.5rem; } .vs-hero { display: none; }
-            .vs-team { padding: 4px; gap: 4px; } .vs-label { font-size: 0.5rem; margin-bottom: 2px; }
-            #arena-loading-screen .title-main { font-size: 1.05rem !important; }
-            #arena-loading-screen p { margin: 2px 0 6px !important; }
-            #loading-tips { display: none; }
+            #loading-vs { gap: 4px; margin: 2px auto !important; }
+            .vs-card { --card-w: clamp(34px, min(15vh, 12vw), 80px); }
+            .vs-strip { padding: 2px 12px; gap: 10px; }
+            #arena-loading-screen #loading-tips { display: none !important; }
+            #arena-loading-screen .card-modal { padding: max(6px, env(safe-area-inset-top)) clamp(14px, 3vw, 36px) max(6px, env(safe-area-inset-bottom)) !important; }
+            #arena-loading-screen .title-main { font-size: 1rem !important; }
+            #arena-loading-screen .quiz-badge { display: none; }
+            #arena-loading-screen #loading-hero-subtitle { display: none; }
+            #arena-loading-screen .quiz-bar-bg { height: 9px !important; margin: 2px auto 3px !important; }
         }
     </style>
 </head>
@@ -2475,15 +2510,11 @@
             </p>
 
             <div id="loading-vs" class="hidden">
-                <div class="vs-side">
-                    <div class="vs-label vs-label-blue">TIM BIRU</div>
-                    <div class="vs-team vs-blue" id="vs-blue"></div>
+                <div class="vs-row vs-row-blue" id="vs-blue"></div>
+                <div class="vs-strip">
+                    <span class="vs-badge">VS</span>
                 </div>
-                <div class="vs-center">VS</div>
-                <div class="vs-side">
-                    <div class="vs-label vs-label-red">TIM MERAH</div>
-                    <div class="vs-team vs-red" id="vs-red"></div>
-                </div>
+                <div class="vs-row vs-row-red" id="vs-red"></div>
             </div>
 
             <div style="display: flex; justify-content: space-between; align-items: center; font-size: 0.85rem; font-weight: 800; margin-bottom: 6px;">
@@ -5804,9 +5835,14 @@
             const cfg = HERO_PROFILES[e.heroId] || HERO_PROFILES.aether;
             const key = `${e.heroId}|${team}`;
             const cached = _portraitCache[key];
-            return `<div class="vs-card${e.isPlayer ? ' vs-me' : ''}" style="--vs-accent:${team === 'red' ? '#fb7185' : '#38bdf8'}">` +
+            const accent = e.isPlayer ? '#fde047' : (team === 'red' ? '#fb7185' : '#38bdf8');
+            const heroTint = team === 'red' ? '#fda4af' : '#7dd3fc';
+            return `<div class="vs-card${e.isPlayer ? ' vs-me' : ''}" style="--vs-accent:${accent};--vs-hero:${heroTint}"><div class="vs-inner">` +
                 `<div class="vs-photo" data-pkey="${key}">${cached ? `<img src="${cached}" alt="">` : `<span class="vs-icon">${cfg.icon}</span>`}</div>` +
-                `<div class="vs-name">${_escHtml(e.name)}</div><div class="vs-hero">${_escHtml(cfg.name)}</div></div>`;
+                `<div class="vs-shade"></div>` +
+                `<div class="vs-info"><div class="vs-hero">${_escHtml(cfg.name)}</div><div class="vs-name">${_escHtml(e.name)}</div></div>` +
+                `<div class="vs-prog"><i class="vs-prog-fill"></i><span class="vs-prog-txt">0%</span></div>` +
+                `</div></div>`;
         }).join('');
         blueEl.innerHTML = build(roster.blue, 'blue');
         redEl.innerHTML = build(roster.red, 'red');
@@ -5826,16 +5862,16 @@
         _portraitAbort = false;
         let r2 = null;
         try {
-            const W = 200, H = 240;
+            const W = 240, H = 420; // proporsi kartu tinggi
             r2 = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
             r2.setPixelRatio(1);
             r2.setSize(W, H);
             r2.toneMapping = THREE.ACESFilmicToneMapping;
             r2.toneMappingExposure = 1.22;
             const sc = new THREE.Scene();
-            const cam = new THREE.PerspectiveCamera(32, W / H, 0.1, 300);
-            cam.position.set(0, 13.4, 50);
-            cam.lookAt(0, 12.6, 0);
+            const cam = new THREE.PerspectiveCamera(30, W / H, 0.1, 300);
+            cam.position.set(0, 15.8, 42); // bidikan setengah badan ke atas (wajah & dada)
+            cam.lookAt(0, 15.0, 0);
             sc.add(new THREE.HemisphereLight(0xe0f2fe, 0x1e293b, 0.95));
             const keyL = new THREE.DirectionalLight(0xfff5e4, 1.55);
             keyL.position.set(18, 32, 24);
@@ -13725,6 +13761,8 @@
         const lbl = document.getElementById('loading-step-label');
         if (bar) bar.style.width = `${clamped}%`;
         if (pct) pct.innerText = `${clamped}%`;
+        document.querySelectorAll('.vs-prog-fill').forEach(el => { el.style.width = `${clamped}%`; });
+        document.querySelectorAll('.vs-prog-txt').forEach(el => { el.textContent = `${clamped}%`; });
         if (lbl && stepText) lbl.innerText = stepText;
     }
 
